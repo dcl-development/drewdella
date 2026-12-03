@@ -1,5 +1,6 @@
 import AllPage from "@/views/AllPage/AllPage.jsx";
 import { getAllFeed } from "@/lib/content";
+import { catchSanityFn } from "@/lib/sanityCache";
 import { pageMetadataAsync } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -26,9 +27,11 @@ const EMPTY_FEED = {
 };
 
 export default async function Page() {
-  const feed = await getAllFeed().catch((error) => {
-    console.error("All results error:", error);
-    return EMPTY_FEED;
-  });
+  const feed = await getAllFeed().catch(
+    catchSanityFn((error) => {
+      console.error("All results error:", error);
+      return EMPTY_FEED;
+    })
+  );
   return <AllPage feed={feed || EMPTY_FEED} />;
 }

@@ -2,12 +2,13 @@ import { notFound } from "next/navigation";
 import LyricsPage from "@/views/LyricsPage/LyricsPage.jsx";
 import JsonLd from "@/components/JsonLd.jsx";
 import { getLyric, getLyricsList } from "@/lib/content";
+import { catchSanity } from "@/lib/sanityCache";
 import { lyricsJsonLd, notFoundMetadata, pageMetadataAsync } from "@/lib/seo";
 
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
-  const songs = await getLyricsList().catch(() => []);
+  const songs = await getLyricsList().catch(catchSanity([]));
   return (songs || [])
     .map((song) => song.slug?.current || song.slug)
     .filter(Boolean)
@@ -16,7 +17,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const song = await getLyric(slug).catch(() => null);
+  const song = await getLyric(slug).catch(catchSanity(null));
   if (!song) {
     return notFoundMetadata();
   }
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }) {
 
 export default async function Page({ params }) {
   const { slug } = await params;
-  const song = await getLyric(slug).catch(() => null);
+  const song = await getLyric(slug).catch(catchSanity(null));
   if (!song) notFound();
   return (
     <>

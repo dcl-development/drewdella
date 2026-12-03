@@ -2,12 +2,13 @@ import { Suspense } from "react";
 import ImagesPage from "@/views/ImagesPage/ImagesPage.jsx";
 import SerpMessage from "@/components/SerpMessage/SerpMessage.jsx";
 import { getGallery } from "@/lib/content";
+import { catchSanity, skipSanityFailureCache } from "@/lib/sanityCache";
 import { pageMetadataAsync, shareImageUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
 
 export async function generateMetadata() {
-  const { images } = await getGallery().catch(() => ({ images: [] }));
+  const { images } = await getGallery().catch(catchSanity({ images: [] }));
   const lead = images?.[0];
   const asset = lead?.asset;
   return pageMetadataAsync({
@@ -28,6 +29,7 @@ export default async function Page() {
       </Suspense>
     );
   } catch (error) {
+    skipSanityFailureCache();
     console.error("Images page error:", error);
     return (
       <SerpMessage

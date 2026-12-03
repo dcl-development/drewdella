@@ -1,6 +1,7 @@
 import ConnectPage from "@/views/ConnectPage/ConnectPage.jsx";
 import SerpMessage from "@/components/SerpMessage/SerpMessage.jsx";
 import { getContactEmail, getSocials } from "@/lib/content";
+import { skipSanityFailureCache } from "@/lib/sanityCache";
 import { pageMetadataAsync } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -18,6 +19,7 @@ export default async function Page() {
     const [links, email] = await Promise.all([getSocials(), getContactEmail()]);
     return <ConnectPage initialLinks={links || []} email={email || ""} />;
   } catch (error) {
+    skipSanityFailureCache();
     console.error("Socials page error:", error);
     return (
       <SerpMessage

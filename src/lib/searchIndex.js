@@ -1,4 +1,5 @@
 import "server-only";
+import { catchSanity } from "./sanityCache";
 import { client } from "./sanity";
 import { searchIndexQuery } from "./queries";
 import { toSearchDoc } from "./siteSearch";
@@ -94,7 +95,7 @@ function slugOf(item) {
 
 export async function buildSearchIndex() {
   const [data, stored] = await Promise.all([
-    client.fetch(searchIndexQuery).catch(() => ({})),
+    client.fetch(searchIndexQuery).catch(catchSanity({})),
     readStoredVideos().catch(() => ({ videos: [] })),
   ]);
 

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import BlogPage from "@/views/BlogPage/BlogPage.jsx";
 import JsonLd from "@/components/JsonLd.jsx";
 import { getBlogList, getBlogPost, getBlogPostShareImageAsset } from "@/lib/content";
+import { catchSanity } from "@/lib/sanityCache";
 import {
   articleJsonLd,
   notFoundMetadata,
@@ -12,7 +13,7 @@ import {
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
-  const posts = await getBlogList().catch(() => []);
+  const posts = await getBlogList().catch(catchSanity([]));
   return (posts || [])
     .map((post) => post.slug?.current || post.slug)
     .filter(Boolean)
@@ -21,7 +22,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const post = await getBlogPost(slug).catch(() => null);
+  const post = await getBlogPost(slug).catch(catchSanity(null));
   if (!post) {
     return notFoundMetadata();
   }
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }) {
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 160) || `${post.title} — a post by Drew Della.`;
-  const asset = await getBlogPostShareImageAsset(slug).catch(() => null);
+  const asset = await getBlogPostShareImageAsset(slug).catch(catchSanity(null));
   return pageMetadataAsync({
     title: post.title,
     description,
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }) {
 
 export default async function Page({ params }) {
   const { slug } = await params;
-  const post = await getBlogPost(slug).catch(() => null);
+  const post = await getBlogPost(slug).catch(catchSanity(null));
   if (!post) notFound();
   return (
     <>

@@ -1,6 +1,7 @@
 import BlogPage from "@/views/BlogPage/BlogPage.jsx";
 import SerpMessage from "@/components/SerpMessage/SerpMessage.jsx";
 import { getBlogList } from "@/lib/content";
+import { skipSanityFailureCache } from "@/lib/sanityCache";
 import { pageMetadataAsync } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -18,6 +19,7 @@ export default async function Page() {
     const posts = await getBlogList();
     return <BlogPage initialPosts={posts || []} />;
   } catch (error) {
+    skipSanityFailureCache();
     console.error("Blog list error:", error);
     return (
       <SerpMessage

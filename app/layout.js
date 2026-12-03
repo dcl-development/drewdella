@@ -2,6 +2,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import JsonLd from "@/components/JsonLd.jsx";
 import { getSiteShareImageAsset, getSocials } from "@/lib/content";
+import { catchSanity } from "@/lib/sanityCache";
 import { OG_IMAGE_SIZE, shareImageUrl, siteJsonLd } from "@/lib/seo";
 import "./globals.css";
 
@@ -12,7 +13,7 @@ export const viewport = {
 };
 
 export async function generateMetadata() {
-  const asset = await getSiteShareImageAsset().catch(() => null);
+  const asset = await getSiteShareImageAsset().catch(catchSanity(null));
   const imageUrl = asset ? shareImageUrl(asset) : "";
   const ogImage = imageUrl
     ? [
@@ -49,7 +50,7 @@ export async function generateMetadata() {
 }
 
 export default async function RootLayout({ children }) {
-  const socials = await getSocials().catch(() => []);
+  const socials = await getSocials().catch(catchSanity([]));
   const sameAs = (socials || []).map((item) => item.url).filter(Boolean);
 
   return (
