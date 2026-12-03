@@ -272,3 +272,37 @@ body.search-open .header {
 .searchbar-container--open .dropdown-empty {
   background-color: #fff;
 }
+
+@media (max-width: 768px) {
+  body.search-home-docked {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .searchbar-container--home.searchbar-container--home-docked {
+    min-height: 44px;
+    width: calc(100% - 24px);
+    max-width: none;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .searchbar-container--home.searchbar-container--home-docked .searchbar-shell {
+    position: fixed;
+    top: calc(
+      var(--home-search-dock-top, 8px) + env(safe-area-inset-top, 0px)
+    );
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    z-index: 5000;
+  }
+
+  .searchbar-container--home.searchbar-container--home-docked .dropdown-menu {
+    max-height: var(--home-search-dropdown-max, min(50dvh, 320px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
