@@ -1,6 +1,18 @@
 import { test, expect } from "@playwright/test";
 
 const LOAD_FAILURE = /this page couldn['’]t load/i;
+const vercelShare = process.env.PLAYWRIGHT_VERCEL_SHARE?.trim();
+const isRemoteBase = !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(
+  process.env.PLAYWRIGHT_BASE_URL?.trim() || "http://127.0.0.1:3000",
+);
+
+function urlWithShare(path) {
+  if (!vercelShare) return path;
+  const sep = path.includes("?") ? "&" : "?";
+  return `${path}${sep}_vercel_share=${encodeURIComponent(vercelShare)}`;
+}
+
+const gotoWaitUntil = isRemoteBase ? "domcontentloaded" : "networkidle";
 
 function trackPageFailures(page) {
   const pageErrors = [];
@@ -12,7 +24,10 @@ function trackPageFailures(page) {
 
 async function assertPageHealthy(page, path) {
   const { pageErrors } = trackPageFailures(page);
-  await page.goto(path, { waitUntil: "networkidle" });
+  await page.goto(urlWithShare(path), {
+    waitUntil: gotoWaitUntil,
+    timeout: isRemoteBase ? 90_000 : 30_000,
+  });
   await expect(page.getByText(LOAD_FAILURE)).toHaveCount(0);
   expect(
     pageErrors,
@@ -21,6 +36,8 @@ async function assertPageHealthy(page, path) {
 }
 
 test.describe("sanity NEXT_PUBLIC_* inlined for client bundles", () => {
+  test.describe.configure({ timeout: isRemoteBase ? 120_000 : 60_000 });
+
   test.beforeEach(({ browserName }) => {
     test.skip(browserName !== "chromium", "chromium-only regression guard");
   });
@@ -35,7 +52,10 @@ test.describe("sanity NEXT_PUBLIC_* inlined for client bundles", () => {
     page,
   }) => {
     const { pageErrors } = trackPageFailures(page);
-    await page.goto("/lyrics", { waitUntil: "networkidle" });
+    await page.goto(urlWithShare("/lyrics"), {
+      waitUntil: gotoWaitUntil,
+      timeout: isRemoteBase ? 90_000 : 30_000,
+    });
     expect(pageErrors).toEqual([]);
 
     const lyricLink = page.locator('a[href^="/lyrics/"]').first();
@@ -44,7 +64,10 @@ test.describe("sanity NEXT_PUBLIC_* inlined for client bundles", () => {
     expect(href).toMatch(/^\/lyrics\/.+/);
     pageErrors.length = 0;
 
-    await page.goto(href, { waitUntil: "networkidle" });
+    await page.goto(urlWithShare(href), {
+      waitUntil: gotoWaitUntil,
+      timeout: isRemoteBase ? 90_000 : 30_000,
+    });
     await expect(page.getByText(LOAD_FAILURE)).toHaveCount(0);
     expect(pageErrors, `pageerror on ${href}`).toEqual([]);
   });
