@@ -1,5 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const baseURL =
+  process.env.PLAYWRIGHT_BASE_URL?.trim() || "http://127.0.0.1:3000";
+const useLocalWebServer =
+  !process.env.PLAYWRIGHT_SKIP_WEB_SERVER &&
+  /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(baseURL);
+
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
@@ -8,15 +14,19 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL,
     trace: "on-first-retry",
   },
-  webServer: {
-    command: "npm run build && npm run start",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  ...(useLocalWebServer
+    ? {
+        webServer: {
+          command: "npm run build && npm run start",
+          url: baseURL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 180_000,
+        },
+      }
+    : {}),
   projects: [
     {
       name: "chromium",
