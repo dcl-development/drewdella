@@ -2,6 +2,7 @@
  * @typedef {import("../../sanity.types").MusicReleasesQueryResult} MusicReleasesQueryResult
  */
 import { cache } from "react";
+import { catchSanity } from "./sanityCache";
 import { client, sanityImage } from "./sanity";
 import { resolveShopDestination } from "./shopLink";
 import { albumKey, slugify } from "./slug";
@@ -135,8 +136,8 @@ export const getSongs = cache(async () => {
 
 export const getReleases = cache(async () => {
   const [releases, songs] = await Promise.all([
-    client.fetch(musicReleasesQuery).catch(() => []),
-    getSongs().catch(() => []),
+    client.fetch(musicReleasesQuery).catch(catchSanity([])),
+    getSongs().catch(catchSanity([])),
   ]);
   return (releases || [])
     .map((release) => shapeRelease(release, songs || []))
@@ -235,7 +236,7 @@ export const getAllFeed = cache(async () => {
   const { readStoredVideos } = await import("../../lib/youtubeVideos.js");
   const [data, stored] = await Promise.all([
     client.fetch(allFeedQuery),
-    readStoredVideos().catch(() => ({ videos: [] })),
+    readStoredVideos().catch(catchSanity({ videos: [] })),
   ]);
   const elapsed = Math.max((Date.now() - started) / 1000, 0.04).toFixed(2);
   const images = (data?.images || [])
@@ -257,7 +258,7 @@ export const getSitemapEntries = cache(async () => {
   const [posts, songs, releases] = await Promise.all([
     client.fetch(sitemapBlogSlugsQuery),
     client.fetch(sitemapSongSlugsQuery),
-    getReleases().catch(() => []),
+    getReleases().catch(catchSanity([])),
   ]);
   return { posts: posts || [], songs: songs || [], releases: releases || [] };
 });

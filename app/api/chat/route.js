@@ -55,7 +55,11 @@ export async function POST(request) {
     }
   } catch (error) {
     console.error("Chat quota error:", error);
-    return jsonError(500, "Failed to post message");
+    const message =
+      error?.status === 500
+        ? "Chat is temporarily unavailable"
+        : "Failed to post message";
+    return jsonError(500, message);
   }
 
   try {

@@ -1,5 +1,6 @@
 import MapPage from "@/views/MapPage/MapPage.jsx";
 import { getMapLocations } from "@/lib/content";
+import { skipSanityFailureCache } from "@/lib/sanityCache";
 import { pageMetadataAsync } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -17,6 +18,7 @@ export default async function Page() {
     const locations = await getMapLocations();
     return <MapPage locations={locations || []} />;
   } catch (error) {
+    skipSanityFailureCache();
     console.error("Maps page error:", error);
     return (
       <MapPage

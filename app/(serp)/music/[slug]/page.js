@@ -3,6 +3,7 @@ import { MusicReleasePage } from "@/views/MusicPage/MusicPage.jsx";
 import JsonLd from "@/components/JsonLd.jsx";
 import SerpMessage from "@/components/SerpMessage/SerpMessage.jsx";
 import { getRelease, getReleaseShareImageAsset, getReleases } from "@/lib/content";
+import { catchSanity, skipSanityFailureCache } from "@/lib/sanityCache";
 import {
   albumJsonLd,
   notFoundMetadata,
@@ -13,7 +14,7 @@ import {
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
-  const releases = await getReleases().catch(() => []);
+  const releases = await getReleases().catch(catchSanity([]));
   return (releases || []).filter((release) => release.slug).map((release) => ({
     slug: release.slug,
   }));
@@ -21,7 +22,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const release = await getRelease(slug).catch(() => null);
+  const release = await getRelease(slug).catch(catchSanity(null));
   if (!release) {
     return notFoundMetadata();
   }
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }) {
     release.subtitle ||
     release.description ||
     `${release.title} by Drew Della.`;
-  const asset = await getReleaseShareImageAsset(slug).catch(() => null);
+  const asset = await getReleaseShareImageAsset(slug).catch(catchSanity(null));
   return pageMetadataAsync({
     title: release.title,
     description,
@@ -53,6 +54,7 @@ export default async function Page({ params }) {
       </>
     );
   } catch (error) {
+    skipSanityFailureCache();
     console.error("Release page error:", error);
     return (
       <SerpMessage

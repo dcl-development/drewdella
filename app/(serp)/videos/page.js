@@ -1,5 +1,6 @@
 import VideosPage from "@/views/VideosPage/VideosPage.jsx";
 import { readStoredVideos } from "../../../lib/youtubeVideos.js";
+import { skipSanityFailureCache } from "@/lib/sanityCache";
 import { pageMetadataAsync } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -21,6 +22,7 @@ export default async function Page() {
       <VideosPage initialVideos={stored.videos || []} initialElapsed={elapsed} />
     );
   } catch (error) {
+    skipSanityFailureCache();
     console.error("Videos page error:", error);
     return <VideosPage />;
   }

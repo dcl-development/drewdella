@@ -1,5 +1,6 @@
 import { getSitemapEntries } from "@/lib/content";
 import { SITE_URL } from "@/lib/seo";
+import { skipSanityFailureCache } from "@/lib/sanityCache";
 
 export const revalidate = 3600;
 
@@ -34,6 +35,7 @@ export default async function sitemap() {
     songs = data.songs;
     releases = data.releases;
   } catch (error) {
+    skipSanityFailureCache();
     console.error("Sitemap content error:", error);
   }
 

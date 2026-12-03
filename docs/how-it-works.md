@@ -20,7 +20,7 @@ The document types are in `studio/schemaTypes/`: `musicRelease`, `song`, `blogPo
 A YouTube search call costs 100 quota units, so visitors never trigger one.
 
 - `vercel.json` schedules a cron at 14:00 UTC every day that calls `/api/videos-sync`.
-- That route checks `Authorization: Bearer $CRON_SECRET`. If `CRON_SECRET` isn't set it only allows the request outside production. Without the header it answers 401.
+- That route checks `Authorization: Bearer $CRON_SECRET`. `CRON_SECRET` must be set in every deployment (missing → 500, wrong header → 401). Vercel cron sends the bearer token automatically.
 - It fetches the channel's latest videos, drops any whose title or description contains `#` (Shorts), keeps 12, and only writes to Sanity if the list of video ids changed.
 - `/api/videos` is read-only. It returns the stored snapshot with CDN cache headers and never calls YouTube.
 
@@ -30,7 +30,7 @@ The Hangouts-style widget uses `/api/chat` (`app/api/chat/route.js` and `lib/cha
 
 - `GET` returns the most recent messages (at most 100).
 - `POST` strips HTML tags and trims the name (24 characters) and message (280 characters) before writing to Sanity.
-- Two layers of rate limiting apply. An in-memory limiter (`lib/rateLimit.js`, 8 posts and 45 reads per IP per minute) works per serverless instance, so it is best effort. A shared limit is stored in Sanity as `chatRateBucket` documents, 8 posts per IP per minute and 30 per minute overall. The IP is hashed before it is used in a document id, so raw IPs aren't stored.
+- Two layers of rate limiting apply. An in-memory limiter (`lib/rateLimit.js`, 8 posts and 45 reads per IP per minute) works per serverless instance, so it is best effort. A shared limit is stored in Sanity as `chatRateBucket` documents: 8 posts per IP per minute (checked first), then a much higher site-wide backstop. The IP is hashed with `CRON_SECRET` before it is used in a document id, so raw IPs aren't stored.
 - There is no CAPTCHA. A Turnstile check would be the next step if spam shows up.
 
 ## Maps
@@ -50,8 +50,8 @@ See `.env.example`.
 | `YOUTUBE_API_KEY` | server | restrict to the YouTube Data API v3 in Google Cloud |
 | `YOUTUBE_CHANNEL_ID` | server | |
 | `SANITY_API_TOKEN` | server | editor token, mark as sensitive on Vercel |
-| `CRON_SECRET` | server | required in production for the sync route; also salts chat rate-limit bucket ids |
-| `SANITY_REVALIDATE_SECRET` | server | `x-sanity-secret` on `/api/revalidate`; falls back for chat rate-limit salt if `CRON_SECRET` is unset |
+| `CRON_SECRET` | server | required for cron sync in all environments; salts chat rate-limit bucket ids |
+| `SANITY_REVALIDATE_SECRET` | server | `x-sanity-secret` on `/api/revalidate` |
 
 The site renders without any of them because content is public-read. Without the server keys the chat can't post and the video sync can't run.
 

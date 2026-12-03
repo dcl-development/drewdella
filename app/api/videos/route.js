@@ -1,4 +1,5 @@
 import { readStoredVideos } from "../../../lib/youtubeVideos.js";
+import { skipSanityFailureCache } from "@/lib/sanityCache";
 
 const CDN_S_MAXAGE = 60 * 60 * 6;
 const CDN_SWR = 60 * 60 * 24;
@@ -20,7 +21,11 @@ export async function GET() {
       }
     );
   } catch (error) {
+    skipSanityFailureCache();
     console.error("Videos API error:", error);
-    return Response.json({ error: "Failed to load videos" }, { status: 500 });
+    return Response.json(
+      { error: "Failed to load videos" },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

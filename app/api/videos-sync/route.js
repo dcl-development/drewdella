@@ -4,17 +4,15 @@ import {
   storeVideos,
   videoIdsKey,
 } from "../../../lib/youtubeVideos.js";
-
-function isCronAuthorized(request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return process.env.VERCEL_ENV !== "production";
-  const header = request.headers.get("authorization") || "";
-  return header === `Bearer ${secret}`;
-}
+import { authorizeCron } from "../../../lib/cronAuth.js";
 
 export async function GET(request) {
-  if (!isCronAuthorized(request)) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = authorizeCron(request);
+  if (!auth.authorized) {
+    return Response.json(
+      { error: auth.error },
+      { status: auth.status, headers: { "Cache-Control": "no-store" } }
+    );
   }
 
   try {

@@ -2,6 +2,7 @@ import MusicPage from "@/views/MusicPage/MusicPage.jsx";
 import JsonLd from "@/components/JsonLd.jsx";
 import SerpMessage from "@/components/SerpMessage/SerpMessage.jsx";
 import { getReleases, featuredRelease } from "@/lib/content";
+import { skipSanityFailureCache } from "@/lib/sanityCache";
 import { albumJsonLd, pageMetadataAsync } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -28,6 +29,7 @@ export default async function Page() {
       </>
     );
   } catch (error) {
+    skipSanityFailureCache();
     console.error("Music page error:", error);
     return (
       <SerpMessage
