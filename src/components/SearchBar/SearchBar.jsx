@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import "./SearchBar.css";
 import { useRouter } from "next/navigation";
+import { useHomeMobileSearchDock } from "../../lib/useHomeMobileSearchDock";
 const searchApi = { current: null };
 
 function loadSearch() {
@@ -27,8 +28,16 @@ function SearchBar({
   const [activeIndex, setActiveIndex] = useState(0);
 
   const searchBarRef = useRef(null);
+  const shellRef = useRef(null);
   const inputRef = useRef(null);
   const router = useRouter();
+
+  const homeSearchActive = showActions && isExpanded;
+  const homeMobileDocked = useHomeMobileSearchDock({
+    enabled: showActions,
+    active: homeSearchActive,
+    shellRef,
+  });
 
   const query = inputValue.trim();
   const hits = useMemo(
@@ -60,7 +69,7 @@ function SearchBar({
       }));
 
   const collapseSearch = () => {
-    document.body.classList.remove("search-open");
+    document.body.classList.remove("search-open", "search-home-docked");
     setIsDropdownVisible(false);
     setIsExpanded(false);
     setActiveIndex(0);
@@ -115,6 +124,20 @@ function SearchBar({
 
   const handleInputClick = () => {
     openSearch();
+  };
+
+  const isHomeMobileViewport = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 768px)").matches;
+
+  const handleInputBlur = (event) => {
+    if (!showActions || !isHomeMobileViewport()) return;
+    const next = event.relatedTarget;
+    if (next && searchBarRef.current?.contains(next)) return;
+    window.setTimeout(() => {
+      if (searchBarRef.current?.contains(document.activeElement)) return;
+      collapseSearch();
+    }, 150);
   };
 
   const goTo = (row) => {
@@ -201,10 +224,12 @@ function SearchBar({
     <div
       className={`searchbar-container${isExpanded ? " searchbar-container--expanded" : ""}${
         isDropdownVisible ? " searchbar-container--open" : ""
-      }${showActions ? " searchbar-container--home" : ""}`}
+      }${showActions ? " searchbar-container--home" : ""}${
+        homeMobileDocked ? " searchbar-container--home-docked" : ""
+      }`}
       ref={searchBarRef}
     >
-      <div className="searchbar-shell">
+      <div className="searchbar-shell" ref={shellRef}>
         <input
           ref={inputRef}
           type="text"
@@ -213,7 +238,11 @@ function SearchBar({
           aria-label={currentPath === "/" ? "Search" : "Search Drew Della"}
           value={inputValue}
           onChange={(event) => setInputValue(event.target.value)}
-          onFocus={() => setIsDropdownVisible(true)}
+          onFocus={() => {
+            setIsDropdownVisible(true);
+            if (showActions && isHomeMobileViewport()) openSearch();
+          }}
+          onBlur={handleInputBlur}
           onKeyDown={handleKeyDown}
           inputMode="search"
           onPointerDown={handleInputClick}
