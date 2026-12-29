@@ -6,17 +6,20 @@
   margin-inline: 0;
   padding: 4px;
   box-sizing: border-box;
-  transition: padding-right 0.2s ease;
 }
 
-.images-page--panel-open {
-  /* Reserve space for the detail panel inside the shared page width. */
-  padding-right: min(520px, 46vw);
+.images-results {
+  min-width: 0;
 }
 
-@media (max-width: 899px) {
-  .images-page--panel-open {
-    padding-right: 4px;
+@media (min-width: 900px) {
+  .images-page {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .images-results {
+    flex: 1;
   }
 }
 
@@ -50,6 +53,8 @@
 }
 
 .images-masonry-grid {
+  /* ImagesPage keeps the clicked photo in place itself. */
+  overflow-anchor: none;
   column-count: 3;
   column-gap: 6px;
 }
@@ -96,6 +101,10 @@
   color: inherit;
 }
 
+.images-thumb {
+  scroll-margin: 12px;
+}
+
 .images-thumb:focus-visible {
   outline: 2px solid #1a73e8;
   outline-offset: 3px;
@@ -115,37 +124,33 @@
 
 /* ---- Detail panel ---- */
 .images-panel {
-  position: fixed;
-  /* Above Hangouts (1200) and XP promo (1250) */
-  z-index: 1300;
   background: #fff;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
   font-family: "Roboto", Arial, sans-serif;
 }
 
 @media (max-width: 899px) {
   .images-panel {
+    position: fixed;
     inset: 0;
+    /* Above Hangouts (1200) and XP promo (1250) */
+    z-index: 1300;
+    display: flex;
+    flex-direction: column;
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
-
 }
 
+/* Desktop: no scroller of its own. The page scrolls and the panel stays in view. */
 @media (min-width: 900px) {
   .images-panel {
-    top: var(--images-panel-top, 105px);
-    right: max(0px, calc((100vw / var(--ui-zoom, 1.2) - 1280px) / 2));
-    bottom: 0;
-    width: min(520px, 46vw);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
+    position: sticky;
+    top: 0;
+    flex: 0 0 min(504px, 45vw);
+    min-width: 0;
+    margin-left: 16px;
   }
-
 }
 
 .images-panel-note {
@@ -235,10 +240,17 @@
   width: 100%;
   max-width: 100%;
   height: auto;
-  max-height: min(640px, var(--images-panel-hero-max, 50vh));
+  max-height: 50vh;
   object-fit: contain;
   border-radius: 0;
   background: transparent;
+}
+
+@media (min-width: 900px) {
+  .images-panel-hero img {
+    /* 344px = site header + panel bar + title and buttons, so it all fits without scrolling. */
+    max-height: clamp(120px, calc(100vh / var(--ui-zoom, 1.2) - 344px), 640px);
+  }
 }
 
 .images-panel-meta {
@@ -354,6 +366,13 @@
 
 .images-panel-suggested {
   padding: 8px 12px 28px;
+}
+
+/* Desktop already shows every photo in the grid beside the panel. */
+@media (min-width: 900px) {
+  .images-panel-suggested {
+    display: none;
+  }
 }
 
 /* Same column masonry as the main results grid (2 cols in the panel width). */
