@@ -8,7 +8,6 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { createPortal } from "react-dom";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { urlFor } from "../../lib/imageUrl";
 import { SerpFooter } from "../../components/SearchResults/SearchResults.jsx";
@@ -172,6 +171,9 @@ function ImagesPage({ images = [], elapsed = "0.12" }) {
   const closeBtnRef = useRef(null);
   const panelRef = useRef(null);
   const heroLoadId = useRef(0);
+  const gridRef = useRef(null);
+  const scrollAnchor = useRef(null);
+  const handledImgParam = useRef("");
 
   const imgFromUrl = useMemo(
     () => searchParams.get("img") || "",
@@ -182,17 +184,27 @@ function ImagesPage({ images = [], elapsed = "0.12" }) {
     (image) => {
       const key = imageKey(image);
       if (!key) {
-        router.replace(pathname);
+        router.replace(pathname, { scroll: false });
         return;
       }
-      router.replace(`${pathname}?img=${encodeURIComponent(key)}`);
+      router.replace(`${pathname}?img=${encodeURIComponent(key)}`, {
+        scroll: false,
+      });
     },
     [pathname, router]
   );
 
+  /* Opening or closing the panel resizes the grid. Remember where this photo sits on screen so it can stay put. */
+  const holdPosition = useCallback((el) => {
+    scrollAnchor.current = el
+      ? { el, top: el.getBoundingClientRect().top }
+      : null;
+  }, []);
+
   const openImage = useCallback(
     (image) => {
       if (activeImage && imageKey(activeImage) === imageKey(image)) {
+        scrollAnchor.current = null;
         return;
       }
       setHeroReady(false);
@@ -221,14 +233,26 @@ function ImagesPage({ images = [], elapsed = "0.12" }) {
   );
 
   const closePanel = useCallback(() => {
+    /* Hold the open photo, or whatever is on screen if they scrolled past it. */
+    const onScreen = (el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return bottom > 0 && top < window.innerHeight;
+    };
+    const thumbs = [
+      ...(gridRef.current?.querySelectorAll(".images-thumb") ?? []),
+    ];
+    const active = thumbs.find((el) =>
+      el.classList.contains("images-thumb--active")
+    );
+    holdPosition(active && onScreen(active) ? active : thumbs.find(onScreen));
     heroLoadId.current += 1;
     setActiveImage(null);
     setSuggested([]);
     setHeroSrc("");
     setHeroReady(false);
     setActionNote("");
-    router.replace(pathname);
-  }, [pathname, router]);
+    router.replace(pathname, { scroll: false });
+  }, [holdPosition, pathname, router]);
 
   const activeUrl = useMemo(
     () => (activeImage ? hiResImageUrl(activeImage.asset) : ""),
@@ -306,12 +330,15 @@ function ImagesPage({ images = [], elapsed = "0.12" }) {
 
   useEffect(() => {
     if (!activeImage) return undefined;
-    closeBtnRef.current?.focus();
+    closeBtnRef.current?.focus({ preventScroll: true });
   }, [activeImage]);
 
   /* Open panel when arriving from All, Share, or a direct ?img= load. */
   useLayoutEffect(() => {
     if (!images.length) return;
+    /* React to URL changes only. The URL lags behind clicks, so re-reading it here would undo a close. */
+    if (handledImgParam.current === imgFromUrl) return;
+    handledImgParam.current = imgFromUrl;
     if (!imgFromUrl) return;
     const match = findImageByParam(images, imgFromUrl);
     if (!match) return;
@@ -322,6 +349,22 @@ function ImagesPage({ images = [], elapsed = "0.12" }) {
       shuffle(images.filter((img) => imageKey(img) !== imageKey(match)))
     );
   }, [images, imgFromUrl, activeImage]);
+
+  useLayoutEffect(() => {
+    const anchor = scrollAnchor.current;
+    scrollAnchor.current = null;
+    if (anchor?.el.isConnected) {
+      window.scrollBy({
+        top: anchor.el.getBoundingClientRect().top - anchor.top,
+        behavior: "instant",
+      });
+      return;
+    }
+    /* Prev/next and shared links: bring the selected photo into view if it isn't. */
+    gridRef.current
+      ?.querySelector(".images-thumb--active")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeImage]);
 
   useEffect(() => {
     if (!activeImage) return undefined;
@@ -351,85 +394,12 @@ function ImagesPage({ images = [], elapsed = "0.12" }) {
     syncBodyLock();
     mq.addEventListener("change", syncBodyLock);
 
-    const onPanelWheel = (e) => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      if (panel.scrollHeight <= panel.clientHeight) {
-        e.preventDefault();
-        return;
-      }
-      const { scrollTop, scrollHeight, clientHeight } = panel;
-      const delta = e.deltaY;
-      const atTop = scrollTop <= 0;
-      const atBottom = scrollTop + clientHeight >= scrollHeight - 1;
-      if ((delta < 0 && atTop) || (delta > 0 && atBottom)) {
-        e.preventDefault();
-      }
-    };
-
-    const panel = panelRef.current;
-    panel?.addEventListener("wheel", onPanelWheel, { passive: false });
-
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       mq.removeEventListener("change", syncBodyLock);
       document.body.style.overflow = prevOverflow;
-      panel?.removeEventListener("wheel", onPanelWheel);
     };
   }, [activeImage, closePanel, goToRelative]);
-
-  /* Desktop rail top: header + tabs height (varies with --ui-zoom), not a fixed px guess. */
-  useEffect(() => {
-    if (!activeImage) {
-      document.documentElement.style.removeProperty("--images-panel-top");
-      return undefined;
-    }
-
-    const syncTop = () => {
-      const nav = document.querySelector(".nav-tabs");
-      if (!nav) return;
-      const top = Math.ceil(nav.getBoundingClientRect().bottom);
-      document.documentElement.style.setProperty("--images-panel-top", `${top}px`);
-    };
-
-    syncTop();
-    window.addEventListener("resize", syncTop);
-    return () => {
-      window.removeEventListener("resize", syncTop);
-      document.documentElement.style.removeProperty("--images-panel-top");
-    };
-  }, [activeImage]);
-
-  /* Hero max = panel height minus bar + meta so title/actions stay in view (zoom-safe). */
-  useEffect(() => {
-    if (!activeImage) {
-      document.documentElement.style.removeProperty("--images-panel-hero-max");
-      return undefined;
-    }
-
-    const syncHeroMax = () => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      const bar = panel.querySelector(".images-panel-bar");
-      const meta = panel.querySelector(".images-panel-meta");
-      if (!bar || !meta) return;
-      const max =
-        panel.clientHeight - bar.offsetHeight - meta.offsetHeight;
-      document.documentElement.style.setProperty(
-        "--images-panel-hero-max",
-        `${Math.max(96, max)}px`
-      );
-    };
-
-    syncHeroMax();
-    const raf = window.requestAnimationFrame(syncHeroMax);
-    window.addEventListener("resize", syncHeroMax);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener("resize", syncHeroMax);
-      document.documentElement.style.removeProperty("--images-panel-hero-max");
-    };
-  }, [activeImage, panelTitle, actionNote]);
 
   if (!images.length) {
     return (
@@ -447,15 +417,13 @@ function ImagesPage({ images = [], elapsed = "0.12" }) {
   }
 
   return (
-    <>
-      <div
-        className={`images-page${activeImage ? " images-page--panel-open" : ""}`}
-      >
+    <div className="images-page">
+      <div className="images-results">
         <p className="images-stats">
           About {images.length.toLocaleString("en-US")} result
           {images.length === 1 ? "" : "s"} ({elapsed} seconds)
         </p>
-        <div className="images-masonry-grid">
+        <div className="images-masonry-grid" ref={gridRef}>
           {images.map((image, index) => (
             <div
               key={imageKey(image)}
@@ -474,7 +442,10 @@ function ImagesPage({ images = [], elapsed = "0.12" }) {
                       ? " images-thumb--active"
                       : ""
                   }`}
-                  onClick={() => openImage(image)}
+                  onClick={(e) => {
+                    holdPosition(e.currentTarget);
+                    openImage(image);
+                  }}
                   aria-label={
                     image.alt
                       ? `Open image: ${image.alt}`
@@ -496,151 +467,149 @@ function ImagesPage({ images = [], elapsed = "0.12" }) {
         </div>
       </div>
 
-      {activeImage &&
-        createPortal(
-          <aside
-            ref={panelRef}
-            className="images-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label={panelTitle}
-          >
-            <div className="images-panel-bar">
-              <div className="images-panel-nav">
-                <button
-                  type="button"
-                  className="images-panel-nav-btn"
-                  onClick={() => goToRelative(-1)}
-                  disabled={!canGoPrev}
-                  aria-label="Previous image"
-                >
-                  <IconChevronLeft />
-                </button>
-                <button
-                  type="button"
-                  className="images-panel-nav-btn"
-                  onClick={() => goToRelative(1)}
-                  disabled={!canGoNext}
-                  aria-label="Next image"
-                >
-                  <IconChevronRight />
-                </button>
+      {activeImage && (
+        <aside
+          ref={panelRef}
+          className="images-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-label={panelTitle}
+        >
+          <div className="images-panel-bar">
+            <div className="images-panel-nav">
+              <button
+                type="button"
+                className="images-panel-nav-btn"
+                onClick={() => goToRelative(-1)}
+                disabled={!canGoPrev}
+                aria-label="Previous image"
+              >
+                <IconChevronLeft />
+              </button>
+              <button
+                type="button"
+                className="images-panel-nav-btn"
+                onClick={() => goToRelative(1)}
+                disabled={!canGoNext}
+                aria-label="Next image"
+              >
+                <IconChevronRight />
+              </button>
+            </div>
+            <button
+              type="button"
+              className="images-panel-close"
+              ref={closeBtnRef}
+              onClick={closePanel}
+              aria-label="Close"
+            >
+              <IconClose />
+            </button>
+          </div>
+
+          <div className="images-panel-hero">
+            <img
+              key={imageKey(activeImage)}
+              src={heroSrc || thumbUrl}
+              alt={activeImage.alt || "Gallery image"}
+              draggable={false}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              onLoad={() => setHeroReady(true)}
+              onError={() => setHeroReady(true)}
+            />
+          </div>
+
+          <div className="images-panel-meta">
+            <div className="images-panel-meta-row">
+              <div className="images-panel-copy">
+                <h2 className="images-panel-title">{panelTitle}</h2>
+                <p className="images-panel-subtitle">
+                  {activeImage.alt && activeImage.caption
+                    ? activeImage.alt
+                    : SOURCE_NAME}
+                </p>
               </div>
               <button
                 type="button"
-                className="images-panel-close"
-                ref={closeBtnRef}
-                onClick={closePanel}
-                aria-label="Close"
+                className="images-btn images-btn--visit images-btn--visit-inline"
+                onClick={handleVisit}
               >
-                <IconClose />
+                Visit
+                <IconOpenInNew />
               </button>
             </div>
 
-            <div className="images-panel-hero">
-              <img
-                key={imageKey(activeImage)}
-                src={heroSrc || thumbUrl}
-                alt={activeImage.alt || "Gallery image"}
-                draggable={false}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                onLoad={() => setHeroReady(true)}
-                onError={() => setHeroReady(true)}
-              />
+            <div className="images-panel-actions">
+              <button
+                type="button"
+                className="images-btn images-btn--visit images-btn--visit-row"
+                onClick={handleVisit}
+              >
+                Visit
+                <IconOpenInNew />
+              </button>
+              <button
+                type="button"
+                className="images-btn images-btn--secondary"
+                onClick={handleShare}
+              >
+                <IconShare />
+                Share
+              </button>
+              <button
+                type="button"
+                className="images-btn images-btn--secondary"
+                onClick={handleSave}
+              >
+                <IconBookmark />
+                Save
+              </button>
             </div>
+            {actionNote ? (
+              <p className="images-panel-note" role="status">
+                {actionNote}
+              </p>
+            ) : null}
+          </div>
 
-            <div className="images-panel-meta">
-              <div className="images-panel-meta-row">
-                <div className="images-panel-copy">
-                  <h2 className="images-panel-title">{panelTitle}</h2>
-                  <p className="images-panel-subtitle">
-                    {activeImage.alt && activeImage.caption
-                      ? activeImage.alt
-                      : SOURCE_NAME}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="images-btn images-btn--visit images-btn--visit-inline"
-                  onClick={handleVisit}
-                >
-                  Visit
-                  <IconOpenInNew />
-                </button>
-              </div>
-
-              <div className="images-panel-actions">
-                <button
-                  type="button"
-                  className="images-btn images-btn--visit images-btn--visit-row"
-                  onClick={handleVisit}
-                >
-                  Visit
-                  <IconOpenInNew />
-                </button>
-                <button
-                  type="button"
-                  className="images-btn images-btn--secondary"
-                  onClick={handleShare}
-                >
-                  <IconShare />
-                  Share
-                </button>
-                <button
-                  type="button"
-                  className="images-btn images-btn--secondary"
-                  onClick={handleSave}
-                >
-                  <IconBookmark />
-                  Save
-                </button>
-              </div>
-              {actionNote ? (
-                <p className="images-panel-note" role="status">
-                  {actionNote}
-                </p>
-              ) : null}
-            </div>
-
-            {suggested.length > 0 && heroReady && (
-              <div className="images-panel-suggested">
-                <div className="images-suggested-grid">
-                  {suggested.map((image) => (
-                    <div
-                      key={imageKey(image)}
-                      className="images-suggested-card"
-                      style={
-                        image.asset
-                          ? {
-                              aspectRatio:
-                                thumbAspectRatio(image.asset) || "4 / 3",
-                            }
-                          : undefined
+          {suggested.length > 0 && heroReady && (
+            <div className="images-panel-suggested">
+              <div className="images-suggested-grid">
+                {suggested.map((image) => (
+                  <div
+                    key={imageKey(image)}
+                    className="images-suggested-card"
+                    style={
+                      image.asset
+                        ? {
+                            aspectRatio:
+                              thumbAspectRatio(image.asset) || "4 / 3",
+                          }
+                        : undefined
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="images-suggested-thumb"
+                      onClick={() => openImage(image)}
+                      aria-label={
+                        image.alt
+                          ? `Open image: ${image.alt}`
+                          : "Open image detail"
                       }
                     >
-                      <button
-                        type="button"
-                        className="images-suggested-thumb"
-                        onClick={() => openImage(image)}
-                        aria-label={
-                          image.alt
-                            ? `Open image: ${image.alt}`
-                            : "Open image detail"
-                        }
-                      >
-                        <ThumbImage asset={image.asset} alt={image.alt} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                      <ThumbImage asset={image.asset} alt={image.alt} />
+                    </button>
+                  </div>
+                ))}
               </div>
-            )}
-          </aside>,
-          document.body
-        )}
-    </>
+            </div>
+          )}
+        </aside>
+      )}
+    </div>
   );
 }
 
