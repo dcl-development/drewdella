@@ -225,8 +225,26 @@
   -webkit-line-clamp: 1;
 }
 
-.serp-related {
+.serp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 16px 32px;
   margin: 36px 0 28px;
+}
+
+.serp-related {
+  margin: 0;
+  flex: 0 1 auto;
+}
+
+.serp-footer-mark {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  min-width: 70px;
 }
 
 .serp-related-label {
@@ -274,5 +292,17 @@
 
   .serp-related ul {
     columns: 1;
+  }
+
+  .serp-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .serp-footer-mark {
+    flex: 0 0 auto;
+    width: 100%;
+    justify-content: flex-end;
   }
 }

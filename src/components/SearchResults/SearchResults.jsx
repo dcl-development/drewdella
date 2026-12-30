@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { searchSuggestions } from "../../constants/searchSuggestions";
 import { safeHref } from "../../lib/safeHref.js";
+import { ByDclDevMark } from "../ByDclDevMark/ByDclDevMark.jsx";
 import "./SearchResults.css";
 
 const OWN_HOST = "drewdella.com";
@@ -178,34 +179,42 @@ export function SearchResults({
 }
 
 export function SerpFooter() {
-  return <SerpRelated />;
-}
-
-function SerpRelated() {
   const pathname = usePathname();
-  const items = searchSuggestions.filter((item) => {
-    if (!item?.path || !item?.name) return false;
-    if (item.path === "/") {
-      return pathname !== "/" && pathname !== "/all";
-    }
-    return (
-      pathname !== item.path &&
-      !pathname.startsWith(`${item.path}/`)
+  const items = searchSuggestions
+    .filter((item) => {
+      if (!item?.path || !item?.name) return false;
+      if (item.path === "/") {
+        return pathname !== "/" && pathname !== "/all";
+      }
+      return (
+        pathname !== item.path &&
+        !pathname.startsWith(`${item.path}/`)
+      );
+    })
+    .filter(
+      (item, i, list) =>
+        list.findIndex((row) => row.path === item.path) === i
     );
-  }).filter((item, i, list) => list.findIndex((row) => row.path === item.path) === i);
 
   if (!items.length) return null;
 
   return (
-    <div className="serp-related">
-      <p className="serp-related-label">Searches related to drew della</p>
-      <ul>
-        {items.map((item) => (
-          <li key={item.name}>
-            <Link href={item.path} prefetch={false}>{item.name}</Link>
-          </li>
-        ))}
-      </ul>
+    <div className="serp-footer">
+      <div className="serp-related">
+        <p className="serp-related-label">Searches related to drew della</p>
+        <ul>
+          {items.map((item) => (
+            <li key={item.name}>
+              <Link href={item.path} prefetch={false}>
+                {item.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="serp-footer-mark">
+        <ByDclDevMark />
+      </div>
     </div>
   );
 }
