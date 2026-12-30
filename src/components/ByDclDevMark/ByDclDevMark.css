@@ -1,0 +1,35 @@
+.by-dcldev-mark {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  opacity: 1;
+  transition: opacity 0.15s ease;
+  text-decoration: none;
+}
+
+.by-dcldev-mark:hover,
+.by-dcldev-mark:focus-visible {
+  opacity: 0.75;
+}
+
+.by-dcldev-mark__img {
+  display: block;
+  width: 70px;
+  height: auto;
+}
+
+.serp-site-credit {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 28px;
+}
+
+.site-main--maps .serp-site-credit {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 6px 8px 10px;
+}
+
+.by-dcldev-mark--home-footer {
+  margin-right: 12px;
+}

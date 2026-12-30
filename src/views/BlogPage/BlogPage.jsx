@@ -11,6 +11,7 @@ import {
   formatListingDate,
   datedSnippet,
 } from "../../components/SearchResults/SearchResults.jsx";
+import { SerpSiteCredit } from "../../components/ByDclDevMark/ByDclDevMark.jsx";
 import SerpMessage from "../../components/SerpMessage/SerpMessage.jsx";
 import { safeHref } from "../../lib/safeHref.js";
 import "./BlogPage.css";
@@ -217,6 +218,7 @@ function BlogPage({ slug, initialPost = null, initialPosts = null }) {
                         {renderContent(post.content)}
                     </div>
                 </article>
+                <SerpSiteCredit />
             </div>
         );
     }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SerpSiteCredit } from "../../components/ByDclDevMark/ByDclDevMark.jsx";
 import SanityImage from "../../components/SanityImage.jsx";
 import { featuredRelease } from "../../lib/content";
 import { safeHref } from "../../lib/safeHref.js";
@@ -185,6 +186,7 @@ export default function MusicPage({ releases = [], elapsed = "0.12" }) {
         ))}
       </div>
       {feature ? <KnowledgePanel release={feature} /> : null}
+      <SerpSiteCredit />
     </div>
   );
 }
@@ -258,6 +260,7 @@ export function MusicReleasePage({ release, others = [] }) {
           </ul>
         </section>
       ) : null}
+      <SerpSiteCredit />
     </article>
   );
 }

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { ByDclDevMark } from "../ByDclDevMark/ByDclDevMark.jsx";
 import "./Footer.css";
 
 function Footer() {
@@ -19,6 +20,7 @@ function Footer() {
         <Link href="/blog" className="footer_link">
           Blog
         </Link>
+        <ByDclDevMark className="by-dcldev-mark--home-footer" />
       </div>
     </footer>
   );
