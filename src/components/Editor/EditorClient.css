@@ -1,0 +1,165 @@
+.editor-wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+  font-family: Helvetica, Arial, sans-serif;
+  color: #202124;
+}
+
+.editor-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.editor-title {
+  font-size: 22px;
+  font-weight: normal;
+  margin: 0;
+  color: #1a0dab;
+}
+
+.editor-h2 {
+  font-size: 16px;
+  font-weight: bold;
+  margin: 0 0 12px;
+}
+
+.editor-card {
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  padding: 16px;
+  background: #fff;
+  margin-bottom: 16px;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 720px) {
+  .editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.editor-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: #5f6368;
+  margin-bottom: 12px;
+}
+
+.editor-label input,
+.editor-label textarea {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+}
+
+.editor-drop {
+  border: 2px dashed #dadce0;
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+  color: #5f6368;
+  font-size: 14px;
+}
+
+.editor-btn {
+  display: inline-block;
+  background: #f8f9fa;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.editor-btn--secondary {
+  margin-top: 12px;
+}
+
+.editor-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.editor-link {
+  background: none;
+  border: none;
+  color: #1a0dab;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.editor-muted {
+  color: #5f6368;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+.editor-error {
+  color: #c5221f;
+  font-size: 13px;
+}
+
+.editor-job-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.editor-job {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 10px;
+  background: #f8f9fa;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.editor-job--active {
+  border-color: #1a73e8;
+  background: #e8f0fe;
+}
+
+.editor-job-title {
+  display: block;
+  color: #1a0dab;
+  font-size: 14px;
+}
+
+.editor-job-meta {
+  display: block;
+  font-size: 12px;
+  color: #5f6368;
+}
+
+.editor-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.editor-revise {
+  margin-top: 16px;
+}
+
+.editor-login {
+  max-width: 400px;
+  margin: 48px auto;
+}
