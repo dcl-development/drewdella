@@ -22,7 +22,7 @@
     "@turf/turf": "^7.5.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
-    "groq": "^6.24.0",
+    "groq": "^7.1.0",
     "maplibre-gl": "^6.23.1",
     "next": "16.5.3",
     "react": "19.3.1",
