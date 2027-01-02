@@ -16,6 +16,9 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.888.0",
+    "@aws-sdk/s3-request-presigner": "^3.888.0",
+    "@neondatabase/serverless": "^1.0.1",
     "@sanity/client": "^8.18.0",
     "@sanity/image-url": "^2.2.0",
     "@sanity/vision": "^6.27.0",

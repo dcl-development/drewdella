@@ -27,6 +27,10 @@ html:has(.studio-root) {
   zoom: 1;
 }
 
+html:has(.editor-root) {
+  zoom: 1;
+}
+
 html,
 body {
   margin: 0;
